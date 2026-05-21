@@ -99,71 +99,16 @@ Return a JSON object with two fields:
 Output ONLY valid JSON, no markdown fences.`;
 
   // Call AI to evolve
-  const aiProvider = process.env.DEEPSEEK_API_KEY ? "deepseek" : "anthropic";
-  const aiUrl = aiProvider === "deepseek"
-    ? "https://api.deepseek.com/chat/completions"
-    : "https://api.anthropic.com/v1/messages";
-  const apiKey = aiProvider === "deepseek" ? process.env.DEEPSEEK_API_KEY : process.env.ANTHROPIC_API_KEY;
+  const { callAI, extractJSON } = await import("@/lib/ai-call");
+  const raw = await callAI({ prompt: evolutionPrompt, temperature: 0.3, maxTokens: 4000 });
 
-  let evolvedContent = "";
-  let changesSummary = "";
-
-  try {
-    if (aiProvider === "deepseek") {
-      const aiRes = await fetch(aiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "deepseek-chat",
-          messages: [{ role: "user", content: evolutionPrompt }],
-          temperature: 0.3,
-          max_tokens: 4000,
-        }),
-      });
-
-      if (aiRes.ok) {
-        const data = await aiRes.json();
-        const raw = data.choices?.[0]?.message?.content || "";
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          evolvedContent = parsed.content || "";
-          changesSummary = parsed.changes_summary || "";
-        }
-      }
-    } else {
-      const aiRes = await fetch(aiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": apiKey || "",
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 4000,
-          messages: [{ role: "user", content: evolutionPrompt }],
-        }),
-      });
-
-      if (aiRes.ok) {
-        const data = await aiRes.json();
-        const raw = data.content?.[0]?.text || "";
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed = JSON.parse(jsonMatch[0]);
-          evolvedContent = parsed.content || "";
-          changesSummary = parsed.changes_summary || "";
-        }
-      }
-    }
-  } catch (error) {
-    console.error("Evolution AI error:", error);
+  if (!raw) {
     return Response.json({ error: "AI processing failed" }, { status: 500 });
   }
+
+  const parsed = extractJSON<{ content: string; changes_summary: string }>(raw);
+  const evolvedContent = parsed?.content || "";
+  const changesSummary = parsed?.changes_summary || "";
 
   if (!evolvedContent) {
     return Response.json({ error: "Failed to generate evolved document" }, { status: 500 });
@@ -175,6 +120,21 @@ Output ONLY valid JSON, no markdown fences.`;
     INSERT INTO knowledge_documents (site_id, title, content, version, parent_id, changes_summary, source)
     VALUES (${site_id}, ${currentDoc.title}, ${evolvedContent}, ${newVersion}, ${currentDoc.id}, ${changesSummary}, 'auto_evolved')
     RETURNING id, version
+  `;
+
+  // Record evolution event
+  await sql`
+    INSERT INTO evolution_events (site_id, event_type, description, metadata)
+    VALUES (
+      ${site_id}, 'knowledge_evolved',
+      ${'Knowledge doc evolved to v' + newVersion},
+      ${JSON.stringify({
+        version_before: currentDoc.version,
+        version_after: newVersion,
+        interactions_analyzed: logs.length,
+        changes_summary: changesSummary,
+      })}
+    )
   `;
 
   return Response.json({

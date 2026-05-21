@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { chatStream } from "@/lib/ai";
 import { classifyMessage, cleanAIResponse } from "@/lib/classifier";
 import { triggerEscalation } from "@/lib/escalation";
+import { scoreWithAI, scoreWithHeuristics } from "@/lib/quality-scorer";
 import type { AIProvider, ChatStyle, KnowledgeEntry, Message, Conversation } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -74,18 +75,25 @@ export async function POST(req: NextRequest) {
 
     // 5. Fetch relevant knowledge entries
     const knowledge = await sql`
-      SELECT * FROM knowledge_entries
+      SELECT id, question, answer, category FROM knowledge_entries
       WHERE site_id = ${site.id} AND enabled = true
       LIMIT 20
     `;
 
     // 6. Fetch latest knowledge document (evolving MD)
     const kdocs = await sql`
-      SELECT content FROM knowledge_documents
+      SELECT content, version FROM knowledge_documents
       WHERE site_id = ${site.id}
       ORDER BY version DESC LIMIT 1
     `;
     const knowledgeDoc = kdocs.length > 0 ? (kdocs[0].content as string) : undefined;
+    const knowledgeDocVersion = kdocs.length > 0 ? (kdocs[0].version as number) : null;
+
+    // 6b. Check if site owner is premium (for quality scoring)
+    const ownerRows = await sql`
+      SELECT membership FROM users WHERE id = ${site.owner_id}
+    `;
+    const isPremium = ownerRows[0]?.membership === "premium";
 
     // 7. Stream AI response
     const result = await chatStream({
@@ -111,17 +119,96 @@ export async function POST(req: NextRequest) {
         const cleaned = cleanAIResponse(fullResponse);
         const classification = classifyMessage(message, fullResponse);
 
+        // --- Knowledge hit tracking ---
+        const msgWords = new Set(message.toLowerCase().split(/\s+/).filter((w: string) => w.length > 2));
+        const knowledgeHitIds: string[] = [];
+        for (const entry of knowledge) {
+          const entryWords = `${entry.question} ${entry.answer}`.toLowerCase().split(/\s+/);
+          const overlap = entryWords.filter((w: string) => msgWords.has(w)).length;
+          if (overlap >= 2) knowledgeHitIds.push(entry.id as string);
+        }
+
+        // --- Conversation turn & re-ask detection ---
+        const userMessages = chatMessages.filter((m) => m.role === "user");
+        const turnNumber = userMessages.length;
+        let hadReask = false;
+        if (userMessages.length >= 2) {
+          const prev = new Set(userMessages[userMessages.length - 2].content.toLowerCase().split(/\s+/).filter((w) => w.length > 2));
+          const curr = message.toLowerCase().split(/\s+/).filter((w: string) => w.length > 2);
+          const overlapCount = curr.filter((w: string) => prev.has(w)).length;
+          hadReask = curr.length > 0 && overlapCount / curr.length > 0.5;
+        }
+
         // Save AI message
         await sql`
           INSERT INTO messages (conversation_id, role, content, classification)
           VALUES (${convId}, 'assistant', ${cleaned}, ${JSON.stringify(classification)})
         `;
 
-        // Save interaction log
-        await sql`
-          INSERT INTO interaction_logs (site_id, conversation_id, user_message, ai_response, classification, was_escalated)
-          VALUES (${site.id}, ${convId}, ${message}, ${cleaned}, ${JSON.stringify(classification)}, ${classification.needs_human})
+        // Save interaction log with extended fields
+        const logRows = await sql`
+          INSERT INTO interaction_logs (
+            site_id, conversation_id, user_message, ai_response, classification,
+            was_escalated, knowledge_hit_ids, knowledge_doc_version,
+            conversation_turn_number, had_reask
+          )
+          VALUES (
+            ${site.id}, ${convId}, ${message}, ${cleaned}, ${JSON.stringify(classification)},
+            ${classification.needs_human}, ${knowledgeHitIds}, ${knowledgeDocVersion},
+            ${turnNumber}, ${hadReask}
+          )
+          RETURNING id
         `;
+        const logId = logRows[0]?.id as string;
+
+        // Update knowledge entry usage stats
+        if (knowledgeHitIds.length > 0) {
+          sql`
+            UPDATE knowledge_entries
+            SET usage_count = usage_count + 1, last_used_at = now()
+            WHERE id = ANY(${knowledgeHitIds}::uuid[])
+          `.catch(console.error);
+        }
+
+        // Fire-and-forget quality scoring
+        (async () => {
+          try {
+            const scores = isPremium
+              ? await scoreWithAI({
+                  userMessage: message,
+                  aiResponse: cleaned,
+                  chatStyle: settings.chat_style || "product",
+                })
+              : scoreWithHeuristics({
+                  conversationTurns: turnNumber,
+                  hadEscalation: classification.needs_human,
+                  hadReask,
+                  responseLength: cleaned.length,
+                });
+
+            await sql`
+              UPDATE interaction_logs SET quality_score = ${scores.overall} WHERE id = ${logId}
+            `;
+            await sql`
+              INSERT INTO response_quality_scores (
+                interaction_log_id, site_id, overall_score, relevance_score,
+                completeness_score, tone_score, knowledge_hit_ids,
+                knowledge_doc_version, signals
+              ) VALUES (
+                ${logId}, ${site.id}, ${scores.overall}, ${scores.relevance},
+                ${scores.completeness}, ${scores.tone}, ${knowledgeHitIds},
+                ${knowledgeDocVersion},
+                ${JSON.stringify({
+                  conversation_turns: turnNumber,
+                  had_reask: hadReask,
+                  had_escalation: classification.needs_human,
+                })}
+              )
+            `;
+          } catch (e) {
+            console.error("Quality scoring error:", e);
+          }
+        })();
 
         // Trigger escalation if needed
         if (classification.needs_human) {

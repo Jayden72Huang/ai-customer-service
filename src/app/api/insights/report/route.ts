@@ -136,67 +136,14 @@ ${escalatedSummary.slice(0, 2000)}
 Output ONLY valid JSON, no markdown fences.`;
 
   // Call AI
-  const aiProvider = process.env.DEEPSEEK_API_KEY ? "deepseek" : "anthropic";
-  const aiUrl = aiProvider === "deepseek"
-    ? "https://api.deepseek.com/chat/completions"
-    : "https://api.anthropic.com/v1/messages";
-  const apiKey = aiProvider === "deepseek" ? process.env.DEEPSEEK_API_KEY : process.env.ANTHROPIC_API_KEY;
+  const { callAI, extractJSON } = await import("@/lib/ai-call");
+  const raw = await callAI({ prompt: analysisPrompt, temperature: 0.3, maxTokens: 4000 });
 
-  let report = null;
-
-  try {
-    if (aiProvider === "deepseek") {
-      const aiRes = await fetch(aiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          model: "deepseek-chat",
-          messages: [{ role: "user", content: analysisPrompt }],
-          temperature: 0.3,
-          max_tokens: 4000,
-        }),
-      });
-
-      if (aiRes.ok) {
-        const data = await aiRes.json();
-        const raw = data.choices?.[0]?.message?.content || "";
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          report = JSON.parse(jsonMatch[0]);
-        }
-      }
-    } else {
-      const aiRes = await fetch(aiUrl, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-api-key": apiKey || "",
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 4000,
-          messages: [{ role: "user", content: analysisPrompt }],
-        }),
-      });
-
-      if (aiRes.ok) {
-        const data = await aiRes.json();
-        const raw = data.content?.[0]?.text || "";
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          report = JSON.parse(jsonMatch[0]);
-        }
-      }
-    }
-  } catch (error) {
-    console.error("Report AI error:", error);
+  if (!raw) {
     return Response.json({ error: "AI analysis failed" }, { status: 500 });
   }
 
+  const report = extractJSON<Record<string, unknown>>(raw);
   if (!report) {
     return Response.json({ error: "Failed to generate report" }, { status: 500 });
   }
