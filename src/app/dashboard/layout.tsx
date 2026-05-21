@@ -19,6 +19,7 @@ import {
   Globe,
   Zap,
   Check,
+  Dna,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ const navKeys = [
   { href: "/dashboard/knowledge", key: "nav.knowledge", icon: BookOpen },
   { href: "/dashboard/insights", key: "nav.insights", icon: Lightbulb },
   { href: "/dashboard/seo", key: "nav.seo", icon: FileText, premium: true },
+  { href: "/dashboard/evolution", key: "nav.evolution", icon: Dna, premium: true },
   { href: "/dashboard/settings", key: "nav.settings", icon: Settings },
 ];
 
