@@ -90,6 +90,12 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
             ))}
           </div>
           <Link href="/how-it-works" className="mt-5 inline-block text-sm font-medium text-purple-300 underline underline-offset-4">See how the AI customer service agent works</Link>
+          <p className="mt-3 text-sm leading-7 text-white/75">
+            Before you set up a workspace, walk through a return in the{" "}
+            <Link href="/customer-service-chatbot" className="text-purple-300 underline underline-offset-4">customer service chatbot guide</Link>.
+            For wholesale orders, preview the fields your sales team needs in the free{" "}
+            <Link href="/quote-request-form" className="text-purple-300 underline underline-offset-4">quote request form template</Link>.
+          </p>
         </section>
 
         <section aria-labelledby="pricing-faq" className="mx-auto mt-16 max-w-2xl sm:mt-20">

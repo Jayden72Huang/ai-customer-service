@@ -15,7 +15,6 @@ test("SEO uses the configured origin and keeps private product surfaces out of t
     assert.deepEqual(urls, [
       "https://brand.example/",
       "https://brand.example/how-it-works",
-      "https://brand.example/start",
       "https://brand.example/agent-setup",
       "https://brand.example/customer-service-chatbot",
       "https://brand.example/quote-request-form",
@@ -23,6 +22,10 @@ test("SEO uses the configured origin and keeps private product surfaces out of t
       "https://brand.example/demo",
       "https://brand.example/setup",
     ]);
+    const start = seo.pageMetadata({ title: "Start", path: "/start" });
+    assert.equal((start.robots as { index: boolean }).index, false);
+    assert.equal((start.robots as { follow: boolean }).follow, true);
+    assert.equal(seo.pageMetadata({ title: "Demo", path: "/demo" }).robots, undefined);
     assert.equal(seo.siteRobots().sitemap, "https://brand.example/sitemap.xml");
     assert.ok(!seo.serializeStructuredData({ value: "</script><script>alert(1)</script>" }).includes("<"));
   } finally { if (previous === undefined) delete process.env.NEXT_PUBLIC_APP_URL; else process.env.NEXT_PUBLIC_APP_URL = previous; }

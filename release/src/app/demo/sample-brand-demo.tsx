@@ -53,7 +53,7 @@ export function SampleBrandDemo() {
             <p className="mt-3 text-muted-foreground">{scenario.evidence}</p>
           </>
         ) : (
-          <p className="text-muted-foreground">Choose a question to see what the assistant and the support team would do.</p>
+          <p className="text-muted-foreground">Cedar &amp; Coast accepts unused returns within 14 days of delivery. A used item needs a person to review it. Choose a question to compare the replies.</p>
         )}
       </div>
     </section>

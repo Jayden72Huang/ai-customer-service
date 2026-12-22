@@ -35,7 +35,7 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2 className="text-xl font-semibold text-foreground">Retention and requests</h2>
-          <p className="mt-3">On our public website, we use Google Analytics and PVUV.ai to understand which pages people visit. We configure our page-view events to omit URL query strings, form entries, and support messages. PVUV.ai runs in cookieless mode with mobile sensors disabled. We exclude sign-in and workspace pages from these analytics.</p>
+          <p className="mt-3">On our public website, we use Google Analytics and PVUV.ai to understand which pages people visit. Google Analytics also measures setup clicks, selected campaign codes and referring sites. We exclude full URL parameters, fragments, form entries and support messages. We respect Do Not Track and Global Privacy Control. PVUV.ai runs in cookieless mode with mobile sensors disabled. We exclude sign-in and workspace pages from these analytics.</p>
           <p className="mt-3">We keep pilot, account, and support records as needed to handle the request, operate the workspace, and maintain security and accountability. To ask about access, correction, or deletion, contact the service operator or the brand that manages the conversation. Include a workspace or pilot reference if you have one. Keep passwords, tokens, and sensitive order details out of the request.</p>
           <p className="mt-3"><a href="https://inflowx.cn/#contact" className="font-medium text-ring hover:underline">Contact InFlowX</a></p>
         </section>

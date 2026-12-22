@@ -4,7 +4,7 @@ import { brandIdentity, brandWebsite } from "../../../brand-asset/manifest";
 
 export const publicSiteName = brandIdentity.name;
 export const siteDescription = brandWebsite.description;
-export const publicPagePaths = ["/", "/how-it-works", "/start", "/agent-setup", "/customer-service-chatbot", "/quote-request-form", "/pricing", "/demo", "/setup"] as const;
+export const publicPagePaths = ["/", "/how-it-works", "/agent-setup", "/customer-service-chatbot", "/quote-request-form", "/pricing", "/demo", "/setup"] as const;
 export const howItWorksPage = {
   title: "AI Customer Service Agent for Brand Websites",
   description: "See how an AI customer service agent answers from approved product and policy information, hands off exceptions to your team, and prepares reviewed FAQ drafts.",
@@ -21,7 +21,8 @@ export function pageMetadata({ title: pageTitle, description = siteDescription, 
     metadataBase: new URL(origin),
     title, description,
     ...(canonical ? { alternates: { canonical } } : {}),
-    ...(privatePage ? { robots: { index: false, follow: false } } : {}),
+    // The session-aware account entry is crawlable, while /setup is the public guide.
+    ...(privatePage || path === "/start" ? { robots: { index: false, follow: !privatePage } } : {}),
     openGraph: { title, description, images: [{ url: new URL("/opengraph-image", origin).toString(), width: 1200, height: 630, alt: "AI customer service for brand websites" }], type: "website", siteName: publicSiteName, ...(canonical ? { url: canonical } : {}) },
     twitter: { card: "summary_large_image", title, description, images: [new URL("/opengraph-image", origin).toString()] },
   };

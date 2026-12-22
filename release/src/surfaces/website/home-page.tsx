@@ -221,13 +221,17 @@ function HomePageContent() {
           <h2 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
             {t("landing.how_it_works")}
           </h2>
-          <p className="text-lg text-white/40 mb-16 max-w-lg">
+          <p className="text-lg text-[#b8b6c7] mb-16 max-w-lg">
             {t("landing.how_desc")}{" "}
             {locale === "zh" ? "查看" : "See the"}{" "}
             <Link href="/customer-service-chatbot" className="rounded text-purple-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400">
               {locale === "zh" ? "客服聊天机器人指南（英文）" : "customer service chatbot guide"}
             </Link>
-            {locale === "zh" ? "。" : " for examples of answers and human handoff."}
+            {locale === "zh" ? "，了解退换货如何转人工。批量采购可以试用" : " for return handoffs. For bulk orders, try the "}
+            <Link href="/quote-request-form" className="rounded text-purple-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400">
+              {locale === "zh" ? "询价表模板（英文）" : "quote request form template"}
+            </Link>
+            {locale === "zh" ? "。" : "."}
           </p>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">

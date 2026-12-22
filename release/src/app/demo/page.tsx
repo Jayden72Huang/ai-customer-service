@@ -5,7 +5,7 @@ import { PublicSiteShell } from "@/surfaces/website/public-site-shell";
 import { SampleBrandDemo } from "./sample-brand-demo";
 
 export const metadata = pageMetadata({
-  title: "Try an AI Customer Service Demo",
+  title: "AI Customer Service Demo for an Online Store",
   description: "Try three customer questions in a sample store. See a delivery answer, a return handoff, and how an approved fact becomes an FAQ.",
   path: "/demo",
 });
@@ -24,6 +24,7 @@ export default function DemoPage() {
           <h2 id="demo-setup" className="text-xl font-semibold">Run these checks on your own brand site</h2>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
             Create a workspace, add the policies you want ReplyN to use, and test how it handles your brand’s support questions.
+            {" "}Use the <Link href="/customer-service-chatbot#exchange-handoff" className="text-purple-300 underline underline-offset-4">exchange handoff example</Link> to check what reaches your team.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button nativeButton={false} render={<Link href="/start?source=demo" />}>Get started</Button>
