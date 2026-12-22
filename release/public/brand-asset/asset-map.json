@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "slots": {
+    "website.hero": "mind-fine-square",
+    "website.mark": "replyn-mind-mark",
+    "identity.artwork": "mind-fine-square",
+    "console.identity": "mind-fine-square",
+    "extension.identity": "mind-fine-square",
+    "reports.cover": "mind-fine-square",
+    "widget.launcher": "legacy-mark"
+  },
+  "assets": [
+    {
+      "id": "replyn-mind-mark",
+      "title": "ReplyN · MIND 图形标记",
+      "file": "logos/replyn-mind-mark.png",
+      "status": "selected-direction",
+      "surfaces": [
+        "website"
+      ],
+      "width": 384,
+      "height": 384,
+      "note": "从已选 MIND 作品提取侧脸图形，供官网、小图标及第三方档案复用。",
+      "url": "/brand-asset/logos/replyn-mind-mark.png",
+      "sha256": "ac3859cac8574ca3b2163b2b79139b6814817b5320a7b67fc77d1c704eb30b30"
+    },
+    {
+      "id": "mind-fine-square",
+      "title": "MIND · 细颗粒残影",
+      "file": "logos/explorations/replynth-v3-mind-fine-square.png",
+      "status": "selected-direction",
+      "surfaces": [
+        "website",
+        "console",
+        "identity",
+        "extension",
+        "reports"
+      ],
+      "width": 1254,
+      "height": 1254,
+      "note": "用户选定的侧脸方向及 1:1 精修。保留设计稿上的历史工作名 Replynth。",
+      "url": "/brand-asset/logos/explorations/replynth-v3-mind-fine-square.png",
+      "sha256": "d0cdc95e79b864ead89437cc7ebb4597e272ce222afdc35015b6413cc0a5245f"
+    },
+    {
+      "id": "mind-concept",
+      "title": "MIND · 原始提案",
+      "file": "logos/explorations/replynth-v2-c-mind.png",
+      "status": "exploration",
+      "surfaces": [
+        "website",
+        "reports"
+      ],
+      "width": 1536,
+      "height": 1024,
+      "note": "已由细颗粒方形版接替，保留设计过程。",
+      "url": "/brand-asset/logos/explorations/replynth-v2-c-mind.png",
+      "sha256": "36fa70484a544a5bfaece2f552ee0266aa92ec92d067c68238c333e4b84a339d"
+    },
+    {
+      "id": "echo-concept",
+      "title": "ECHO · 对话残影",
+      "file": "logos/explorations/replynth-v2-a-echo.png",
+      "status": "exploration",
+      "surfaces": [
+        "website"
+      ],
+      "width": 1536,
+      "height": 1024,
+      "note": "备选探索，未选作主标记。",
+      "url": "/brand-asset/logos/explorations/replynth-v2-a-echo.png",
+      "sha256": "7e870cd385f4f258816ab0485aa168f3a7f6db08761831605682d126755847c8"
+    },
+    {
+      "id": "trace-concept",
+      "title": "TRACE · 字母残影",
+      "file": "logos/explorations/replynth-v2-b-trace.png",
+      "status": "exploration",
+      "surfaces": [
+        "website"
+      ],
+      "width": 1536,
+      "height": 1024,
+      "note": "备选探索，未选作主标记。",
+      "url": "/brand-asset/logos/explorations/replynth-v2-b-trace.png",
+      "sha256": "c432a28b93ad3e5ba76d86dc08165a8f1366cd02b891e0559f95c1d296ed2689"
+    },
+    {
+      "id": "first-loop",
+      "title": "首轮 · 循环对话",
+      "file": "logos/explorations/replynth-a-loop.png",
+      "status": "rejected",
+      "surfaces": [],
+      "width": 1536,
+      "height": 1024,
+      "note": "用户否定的首轮，不用于产品界面。",
+      "url": "/brand-asset/logos/explorations/replynth-a-loop.png",
+      "sha256": "a4d30009ac3c35e8484601beb389e8fe216de786419f0ec8d59c893ac3c5e119"
+    },
+    {
+      "id": "first-monogram",
+      "title": "首轮 · 字母标记",
+      "file": "logos/explorations/replynth-b-monogram.png",
+      "status": "rejected",
+      "surfaces": [],
+      "width": 1536,
+      "height": 1024,
+      "note": "用户否定的首轮，不用于产品界面。",
+      "url": "/brand-asset/logos/explorations/replynth-b-monogram.png",
+      "sha256": "92db3668291e4b9f5487e4ea25f01e30082d55ee1c0fec7c5f5f6a18fae5ab6e"
+    },
+    {
+      "id": "first-layers",
+      "title": "首轮 · 知识叠层",
+      "file": "logos/explorations/replynth-c-layers.png",
+      "status": "rejected",
+      "surfaces": [],
+      "width": 1536,
+      "height": 1024,
+      "note": "用户否定的首轮，不用于产品界面。",
+      "url": "/brand-asset/logos/explorations/replynth-c-layers.png",
+      "sha256": "b9eee52333705c76564e9e7ff306213c3878671be37ccb22b89fd66b7c5c9a3f"
+    },
+    {
+      "id": "legacy-mark",
+      "title": "旧版小尺寸标记",
+      "file": "logos/legacy/logo.svg",
+      "status": "legacy",
+      "surfaces": [
+        "widget"
+      ],
+      "note": "已有SVG，仅用于尚未迁移的小尺寸入口；不代表新标记已验收。",
+      "url": "/brand-asset/logos/legacy/logo.svg",
+      "sha256": "64e636e060d6849c5d8cab6193cb3b630ddfcc46b4cfe08e182fc4445bb0bfaa"
+    },
+    {
+      "id": "legacy-favicon",
+      "title": "旧版 favicon",
+      "file": "logos/legacy/favicon.svg",
+      "status": "legacy",
+      "surfaces": [],
+      "note": "兼容资源；新小尺寸标记仍需单独验收。",
+      "url": "/brand-asset/logos/legacy/favicon.svg",
+      "sha256": "c101568462e83fc030c6663aa3675e65a0d16cda1bded596a88678c7aeb5ed40"
+    }
+  ]
+}
