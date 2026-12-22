@@ -5,8 +5,8 @@ import { Panel } from "@/shared/ui/panel";
 import { PublicSiteShell } from "@/surfaces/website/public-site-shell";
 
 export const metadata = pageMetadata({
-  title: "Customer Service Chatbot Guide & Examples",
-  description: "See how a customer service chatbot answers shipping questions, hands off return exceptions, and learns from approved FAQ updates. Read two examples.",
+  title: "Customer Service Chatbot Guide for Ecommerce",
+  description: "Test shipping replies and return or exchange exceptions with sample conversations. Check what your support team receives before you launch your chatbot.",
   path: "/customer-service-chatbot",
 });
 
@@ -57,7 +57,7 @@ export default function CustomerServiceChatbotPage() {
   return (
     <PublicSiteShell localeMode="en-only">
       <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12 text-foreground sm:py-16">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Customer service chatbot guide</h1>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Customer service chatbot guide for ecommerce</h1>
         <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
           A customer service chatbot can answer product, shipping, and returns questions using information your brand approves.
           When the answer depends on an individual order or a policy exception, the chatbot can pass the conversation to your support team.
@@ -80,6 +80,16 @@ export default function CustomerServiceChatbotPage() {
               ))}
             </div>
           </Panel>
+        </section>
+
+        <section className="mt-10" aria-labelledby="exchange-handoff">
+          <h2 id="exchange-handoff" className="text-xl font-semibold tracking-tight">When a return becomes an exchange</h2>
+          <div className="mt-3 space-y-3 text-sm leading-7 text-muted-foreground">
+            <p>Suppose your policy allows returns of unused shoes within 14 days of delivery. A shopper asks, “I wore these once and the seam split on day six. Can I swap them for the same size?”</p>
+            <p><strong className="text-foreground">Sample reply.</strong> “I’m sorry the seam split. The unused-item rule covers ordinary returns. I’ll pass this to support so they can review the defect and check whether your size is available.”</p>
+            <p><strong className="text-foreground">Check the handoff.</strong> Open the test conversation in your support inbox. Can the reviewer see when the seam split, that the shoes were worn once and that the shopper wants a replacement? The reviewer can verify the order privately and check stock before offering an exchange or refund.</p>
+            <p>Try the <Link href="/demo" className="text-purple-300 underline underline-offset-4">sample store’s return question</Link> and compare it with a routine shipping reply.</p>
+          </div>
         </section>
 
         <section className="mt-10" aria-labelledby="chatbot-acceptance">

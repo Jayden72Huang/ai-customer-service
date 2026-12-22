@@ -57,9 +57,9 @@ export default function HowItWorksPage() {
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-[#b8b6c7]">
             Give the agent your approved product details and support policies. It answers common questions through your website chat widget and routes exceptions to your team for follow-up.
-            Review what customers asked, test updated answers, and turn approved answers into FAQ drafts for your website. See the
+            Review recurring questions and draft FAQs from approved answers. Follow a return through the
             {" "}<Link href="/customer-service-chatbot" className="text-[#c084fc] underline underline-offset-4">customer service chatbot guide</Link> or try the
-            {" "}<Link href="/quote-request-form" className="text-[#c084fc] underline underline-offset-4">quote request form</Link> for purchase inquiries.
+            {" "}<Link href="/quote-request-form" className="text-[#c084fc] underline underline-offset-4">quote request form template</Link> with a wholesale inquiry.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
