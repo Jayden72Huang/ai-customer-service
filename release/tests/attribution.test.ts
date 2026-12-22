@@ -1,6 +1,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyticsDenied, landingFields } from "../src/surfaces/website/attribution.ts";
+import { analyticsDenied, configureGoogle, landingFields } from "../src/surfaces/website/attribution.ts";
+
+test("GA disables automatic views globally and per destination before the SDK starts", () => {
+  const commands: unknown[][] = [];
+  configureGoogle((...args) => commands.push(args), "G-TEST", landingFields("?ref=futurestack", ""));
+  assert.deepEqual(commands.map(args => args[0]), ["consent", "set", "config", "js"]);
+  for (const value of [commands[1][1], commands[2][2]]) {
+    const settings = value as Record<string, unknown>;
+    assert.equal(settings.send_page_view, false);
+    assert.equal(settings.campaign_source, "futurestack");
+    assert.equal(settings.allow_google_signals, false);
+  }
+});
 
 test("only registered campaign codes and a public referring domain reach GA", () => {
   assert.deepEqual(landingFields("?utm_source=WeChat&utm_medium=community&utm_campaign=brand_support_pilot&ref=futurestack&email=test", "https://buyer.google.com/path?id=private#secret"), {

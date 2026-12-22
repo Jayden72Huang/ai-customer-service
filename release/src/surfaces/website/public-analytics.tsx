@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { REPLYN_PUBLIC_ORIGIN } from "@/core/config/app";
 import type { PilotInput } from "@/modules/onboarding/contracts";
 import { resolvePilotSource } from "@/modules/onboarding/pilot-source";
-import { analyticsDenied, landingFields } from "./attribution";
+import { analyticsDenied, configureGoogle, landingFields } from "./attribution";
 
 // Never read a potentially personalized or stale document title during navigation.
 const measuredPages = new Map([
@@ -99,13 +99,7 @@ function startGoogle(id: string, origin: string) {
   let previous = "";
   let page = "";
   let fields = {};
-  command("js", new Date());
-  command("config", id, {
-    ...landing,
-    send_page_view: false,
-    allow_google_signals: false,
-    allow_ad_personalization_signals: false,
-  });
+  configureGoogle(command, id, landing);
   view.onload = () => {
     const doc = view.contentDocument;
     if (!doc || !view.isConnected || !permitted(id) || !measuredPages.has(location.pathname) ||

@@ -60,3 +60,22 @@ export function analyticsDenied(browser: Navigator, commands: unknown[] = []) {
   }
   return denied;
 }
+
+export function configureGoogle(command: (...args: unknown[]) => void, id: string, landing: ReturnType<typeof landingFields>) {
+  // The SDK can issue a default view at "js" even if the destination config
+  // disables it. Set both scopes before startup and emit views only in visit().
+  command("consent", "default", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+  });
+  const settings = {
+    ...landing,
+    send_page_view: false,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  };
+  command("set", settings);
+  command("config", id, { ...settings });
+  command("js", new Date());
+}
