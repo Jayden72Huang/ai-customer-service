@@ -1,0 +1,2 @@
+export { webhookPOST as POST } from "@/modules/billing/server/handlers";
+export const runtime = "nodejs";

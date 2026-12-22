@@ -1,0 +1,6 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { BrandIdentity } from "@/shared/brand-asset";
+export function CatalogShell({ children }: { children: ReactNode }) {
+  return <div className="min-h-dvh bg-background text-foreground"><a href="#catalog-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-card focus:p-3">跳到内容</a><header className="border-b border-border"><div className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8"><Link href="/modules" aria-label="产品模块目录"><BrandIdentity /></Link><nav aria-label="产品资源导航" className="flex gap-5 text-xs text-muted-foreground"><Link className="hover:text-foreground" href="/modules">功能模块</Link><Link className="hover:text-foreground" href="/brand-assets">品牌素材</Link><Link className="hover:text-foreground" href="/design-system">组件规范</Link><Link className="hover:text-foreground" href="/">官网</Link></nav></div></header><main id="catalog-content" className="mx-auto max-w-[1320px] px-5 py-9 sm:px-8">{children}</main><footer className="mx-auto max-w-[1320px] border-t border-border px-5 py-5 text-xs text-muted-foreground sm:px-8">产品资源目录 · 状态来自实现清单，不代表生产验收或真实业务数据。</footer></div>;
+}

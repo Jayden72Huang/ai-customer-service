@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/weekly-qa",
+      "schedule": "0 3 * * 1"
+    },
+    {
+      "path": "/api/cron/quality-monitor",
+      "schedule": "0 4 * * *"
+    }
+  ]
+}

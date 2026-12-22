@@ -1,0 +1,13 @@
+node_modules
+.next
+.env*
+.next-local-sandbox
+output
+tests
+supabase
+public/downloads/ai-service-agent-kit.tar.gz
+tsconfig.tsbuildinfo
+next-env.d.ts
+scripts/setup-local-sandbox.ts
+scripts/run-local-verification.ts
+scripts/smoke-local-verification.ts
