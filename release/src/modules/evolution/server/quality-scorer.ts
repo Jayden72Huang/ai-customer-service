@@ -11,7 +11,7 @@ export async function scoreWithAI(opts: {
   userMessage: string;
   aiResponse: string;
   chatStyle: string;
-  siteId?:string;
+  siteId:string;
 }): Promise<QualityScores|null> {
   const prompt = `You are a quality evaluator for an AI customer service system. Rate the following AI response on a 0-1 scale.
 
