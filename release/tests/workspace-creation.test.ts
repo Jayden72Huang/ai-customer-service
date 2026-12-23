@@ -15,13 +15,13 @@ test("workspace creation counts only a committed insert and isolates owner retri
     )`);
     const sql = async (parts: TemplateStringsArray, ...values: unknown[]) =>
       (await db.query(parts.reduce((s, part, i) => s + (i ? "$" + i : "") + part, ""), values)).rows;
-    let owner = randomUUID();
+    let owner: string = randomUUID();
     const sites = loadModule<Sites>("src/modules/sites/server/sites-handlers.ts", {
       "@/core/auth/server": { auth: async () => ({ user: { id: owner } }) },
       "@/core/database": { getDb: () => sql },
     });
     const key = randomUUID();
-    const post = (name = "Example", token = key) => sites.POST(new Request("https://example.org/api/sites", {
+    const post = (name = "Example", token: string = key) => sites.POST(new Request("https://example.org/api/sites", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(token ? { "Idempotency-Key": token } : {}) },
       body: JSON.stringify({ name, domain: "example.org" }),
