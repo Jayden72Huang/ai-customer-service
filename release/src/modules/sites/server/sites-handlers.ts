@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {getDb} from '@/core/database';
 import {auth} from '@/core/auth/server';
 import {sameApplicationOrigin} from '@/shared/security/origin';
@@ -10,6 +11,25 @@ async function input(request:Request){if(!sameApplicationOrigin(request))throw n
 export async function GET(){try{const session=await auth();if(!session?.user?.id)return Response.json({error:'Unauthorized'},{status:401,headers});const sites=await getDb()`SELECT * FROM sites WHERE owner_id=${session.user.id} ORDER BY created_at DESC`;return Response.json({sites},{headers});}catch(e){return failure(e);}}
 export async function POST(request:Request){try{
  const session=await auth();if(!session?.user?.id)return Response.json({error:'Unauthorized'},{status:401,headers});const body=await input(request),name=brandName(body.name),domain=brandDomain(body.domain??null),settings=brandSettings(body.settings??{widget_color:'#7c3aed',ai_provider:'deepseek'});
+ const key=request.headers.get('Idempotency-Key');
+ if(key!==null){
+  if(!isUuid(key))throw new HttpBodyError('Invalid creation key');
+  // Scope retries to the owner. The existing primary key serializes simultaneous inserts.
+  const owner=session.user.id;
+  const bytes=createHash('sha256').update(JSON.stringify(['site-create',owner,key.toLowerCase()])).digest();
+  bytes[6]=(bytes[6]&15)|128;
+  bytes[8]=(bytes[8]&63)|128;
+  const id=bytes.subarray(0,16).toString('hex');
+  const sql=getDb();
+  const created=await sql`INSERT INTO sites(id,name,domain,owner_id,settings)
+   VALUES(${id}::uuid,${name},${domain},${owner},${JSON.stringify(settings)}::jsonb)
+   ON CONFLICT(id) DO NOTHING RETURNING id`;
+  if(created.length)return Response.json({site:created[0]},{status:201,headers});
+  const existing=await sql`SELECT id FROM sites WHERE id=${id}::uuid AND owner_id=${owner}
+   AND name=${name} AND domain IS NOT DISTINCT FROM ${domain}::text AND settings=${JSON.stringify(settings)}::jsonb`;
+  if(!existing.length)throw new HttpBodyError('Creation request changed. Refresh your workspaces.',409);
+  return Response.json({site:existing[0]},{status:200,headers});
+ }
  const rows=await getDb()`INSERT INTO sites(name,domain,owner_id,settings) VALUES(${name},${domain},${session.user.id},${JSON.stringify(settings)}::jsonb) RETURNING *`;
  return Response.json({site:rows[0]},{status:201,headers});
 }catch(e){return failure(e);}}

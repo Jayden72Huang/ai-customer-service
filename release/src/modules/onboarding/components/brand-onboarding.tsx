@@ -90,6 +90,7 @@ function BrandOnboardingInner({
   const [evidence, setEvidence] = useState("");
 
   const current = useRef(siteId);
+  const creation = useRef<{ body: string; key: string } | null>(null);
 
   const load = useCallback(async () => {
     if (!siteId) return;
@@ -172,13 +173,18 @@ function BrandOnboardingInner({
     setBusy(true);
     setError("");
     try {
+      const body = JSON.stringify({
+        name,
+        domain,
+        settings: { widget_color: "#7c3aed", ai_provider: "deepseek" },
+      });
+      if (creation.current?.body !== body) {
+        creation.current = { body, key: crypto.randomUUID() };
+      }
       const result = await requestJson<{ site: { id: string } }>("/api/sites", {
         method: "POST",
-        body: JSON.stringify({
-          name,
-          domain,
-          settings: { widget_color: "#7c3aed", ai_provider: "deepseek" },
-        }),
+        headers: { "Idempotency-Key": creation.current.key },
+        body,
       });
       try {
         localStorage.setItem("current_site_id", result.site.id);

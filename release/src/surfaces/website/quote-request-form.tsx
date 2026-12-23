@@ -55,12 +55,16 @@ export function QuoteRequestForm() {
     }
 
     setError("");
+    if (!preview) window.dispatchEvent(new Event("replyn:quote-preview"));
     setPreview(answers.filter(field => field.value).map(({ label, value }) => `${label}: ${value}`).join("\n"));
   }
 
   return (
     <Panel aria-label="Quote request form builder">
-      <form method="post" onSubmit={previewRequest} aria-describedby="quote-description">
+      <form method="post" onSubmit={previewRequest} onInput={() => {
+        setPreview("");
+        setError("");
+      }} aria-describedby="quote-description">
         <fieldset disabled={!ready} className="grid min-w-0 gap-4 sm:grid-cols-2">
           {fields.map(({ name, label, type, limit, required }) => type === "textarea" ? (
             <TextAreaField key={name} label={label} name={name} maxLength={limit} required={required} className="sm:col-span-2" />
