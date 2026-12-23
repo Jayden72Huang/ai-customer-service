@@ -1,3 +1,4 @@
+import {TenantModelError} from "@/core/ai/tenant-model";
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { eligibleTaskSites } from "./task-scope";
@@ -205,7 +206,7 @@ Output ONLY valid JSON, no markdown fences.`;
         alerts: alertCount,
       });
     } catch (error) {
-      results.push({ site: site.name as string, gaps: 0, suggestions: 0, alerts: 0, error: String(error) });
+      results.push({ site: site.name as string, gaps: 0, suggestions: 0, alerts: 0, error: error instanceof TenantModelError ? error.message : "Quality diagnosis failed" });
     }
   }
 

@@ -1,3 +1,7 @@
+import {declinesHandoff} from "./classifier";
+import {contactPolicy, maskContacts, receiptText, recordRequest} from "./visitor-privacy";
+import {visitorOutput} from "./visitor-output";
+import {TenantModelError} from "@/core/ai/tenant-model";
 import {readJsonBody,HttpBodyError} from '@/shared/http/body';
 import {isUuid} from '@/shared/security/identifiers';
 import {ModelConnectionError} from '@/modules/models/contracts';
@@ -20,13 +24,18 @@ export const maxDuration = 30;
 
 export async function POST(req: NextRequest) {
   let responseConversationId:string|undefined;
+  let allowFailureHandoff=true;
   const publicHeaders={'Access-Control-Allow-Origin':'*','Access-Control-Expose-Headers':'X-Conversation-Id, Retry-After','Cache-Control':'no-store'};
   try {
     const raw=await readJsonBody(req,16000);
     if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new HttpBodyError('Use a valid widget message');
     const {api_key,conversation_id,visitor_id,message:rawMessage,locale}=raw as Record<string,unknown>;
     if(typeof api_key!=='string'||!api_key||api_key.length>200||typeof rawMessage!=='string'||!rawMessage.trim()||rawMessage.length>2000||rawMessage.includes('\u0000')||typeof visitor_id!=='string'||!visitor_id.trim()||visitor_id.length>160||visitor_id.includes('\u0000')||(conversation_id!==null&&conversation_id!==undefined&&!isUuid(conversation_id))||(locale!==undefined&&(typeof locale!=='string'||locale.length>80)))throw new HttpBodyError('Use a valid widget, visitor identity and a message of 1–2000 characters');
-    const message=rawMessage.trim();
+    const contact=contactPolicy(rawMessage.trim());
+    const message=contact.message;
+    allowFailureHandoff=!declinesHandoff(message);
+    if(!message || message.length>2000 || (!isUuid(visitor_id.replace(/^v_/,"")) && maskContacts(visitor_id)!==visitor_id) ||
+       (typeof locale==="string" && !/^[a-z0-9_-]*$/i.test(locale))) throw new HttpBodyError("Invalid widget fields");
 
     const sql = getDb();
 
@@ -84,10 +93,9 @@ export async function POST(req: NextRequest) {
       const action=await scanWidgetText(messageId, "input", message, language, req.signal);
       if (action !== "allow") return moderationResponse(action);
     }
-    if(process.env.SUPPORT_OPERATIONS_READY==='true'){
-      const requested=classifyMessage(message);
-      if(requested.needs_human)await sql`UPDATE conversations SET needs_human=true,status='waiting_human',category=${requested.category},priority=${requested.reason?.includes('high')?'high':'normal'} WHERE id=${convId} AND site_id=${site.id}`;
-    }
+    if(!isUuid(messageId))throw new ModelConnectionError("Missing reservation",503);
+    const requested=classifyMessage(message);
+    const receipt=await recordRequest(site.id,convId,visitor_id,messageId,contact,requested);
 
     // 4. Fetch conversation history (last 20 messages)
     const history = moderate && messageId ? await moderatedHistory(convId, messageId) : await sql`
@@ -101,7 +109,7 @@ export async function POST(req: NextRequest) {
       .filter((m) => m.role === "user" || m.role === "assistant")
       .map((m) => ({
         role: m.role as "user" | "assistant",
-        content: m.content as string,
+        content: maskContacts(m.content as string),
       }));
 
     // Adopted sites use a frozen active version; draft rows never become the runtime fallback.
@@ -130,20 +138,32 @@ export async function POST(req: NextRequest) {
       knowledgeDoc,
       retrievedKnowledge: knowledgeContext?.text,
       runtimeConfiguration: liveConfig||undefined,
-      modelConnection: !liveConfig&&typeof settings.model_connection_id==='string'?{siteId:site.id as string,id:settings.model_connection_id}:undefined,
+      siteId:site.id as string,
+      connectionId:settings.model_connection_id,
       messages: chatMessages,
-      abortSignal:moderate ? AbortSignal.any([req.signal, AbortSignal.timeout(18000)]) : req.signal,
+      abortSignal:moderate ? AbortSignal.any([req.signal, AbortSignal.timeout(18000)]) : AbortSignal.any([req.signal, AbortSignal.timeout(25000)]),
       locale: knowledgeContext ? undefined : locale,
     });
 
+    let rawAnswer="";
+    const evidence=knowledgeContext?.text ?? JSON.stringify([knowledge,knowledgeDoc]);
+    const safeResult=result.pipeThrough(new TransformStream<string,string>({
+      transform(part,controller){rawAnswer+=part;controller.enqueue(part);}
+    })).pipeThrough(visitorOutput(message,evidence,receiptText(contact,receipt),contact.masked));
     let stream: ReadableStream<string>;
     if (moderate && messageId) {
-      const answer=await result.text;
+      const reader = safeResult.getReader();
+      let answer = "";
+      for (;;) {
+        const part = await reader.read();
+        if (part.done) break;
+        answer += part.value;
+      }
       const action=await scanWidgetText(messageId, "output", cleanAIResponse(answer), language, req.signal);
       if (action !== "allow") return moderationResponse(action);
       stream=new ReadableStream<string>({ start(controller) { controller.enqueue(answer); controller.close(); } });
     } else {
-      stream=result.textStream;
+      stream=safeResult;
     }
 
     // Create a TransformStream to capture full response for classification
@@ -157,7 +177,8 @@ export async function POST(req: NextRequest) {
       },
       async flush() {
         const cleaned = cleanAIResponse(fullResponse);
-        const classification = classifyMessage(message, fullResponse);
+        const classification = classifyMessage(message, rawAnswer);
+        if(receipt.queued)classification.needs_human=true;
 
         // --- Knowledge hit tracking ---
         const msgWords = new Set(message.toLowerCase().split(/\s+/).filter((w: string) => w.length > 2));
@@ -261,13 +282,15 @@ export async function POST(req: NextRequest) {
         })();
 
         // Trigger escalation if needed
-        if (classification.needs_human) {
+        if (classification.needs_human && !receipt.queued && process.env.SUPPORT_OPERATIONS_READY==="true") {
+          await recordRequest(site.id,convId!,visitor_id,messageId,contact,classification);
+        } else if (classification.needs_human && !receipt.queued) {
           const priority = classification.reason?.includes("high") ? "high" : "normal";
           const convRows = await sql`
             UPDATE conversations
             SET needs_human = true, status = 'waiting_human',
                 category = ${classification.category}, priority = ${priority}
-            WHERE id = ${convId}
+            WHERE id = ${convId} AND site_id = ${site.id}
             RETURNING *
           `;
 
@@ -278,10 +301,10 @@ export async function POST(req: NextRequest) {
             LIMIT 5
           `;
 
-          if (convRows.length > 0) {
+          if (convRows.length > 0 && !contact.masked && !contact.refused) {
             await triggerEscalation({
-              conversation: convRows[0] as unknown as Conversation,
-              recentMessages: recentRows as unknown as Message[],
+              conversation: {...convRows[0],visitor_email:null} as unknown as Conversation,
+              recentMessages: recentRows.map(row=>({...row,content:maskContacts(row.content)})) as unknown as Message[],
               classification,
               escalationEmail: settings.escalation_email,
               siteName: site.name as string,
@@ -294,7 +317,7 @@ export async function POST(req: NextRequest) {
     const pipedStream = stream.pipeThrough(transformStream);
     const reader=pipedStream.getReader();
     const monitored=new ReadableStream<Uint8Array>({
-      async pull(controller){try{const part=await reader.read();if(part.done)controller.close();else controller.enqueue(part.value);}catch{if(!req.signal.aborted)await recordAnswerFailure(responseConversationId);controller.error(new Error('The assistant response could not be completed.'));}},
+      async pull(controller){try{const part=await reader.read();if(part.done)controller.close();else controller.enqueue(part.value);}catch{if(allowFailureHandoff&&!req.signal.aborted)await recordAnswerFailure(responseConversationId);controller.error(new Error('The assistant response could not be completed.'));}},
       async cancel(reason){await reader.cancel(reason);},
     });
 
@@ -308,7 +331,12 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    if(!req.signal.aborted)await recordAnswerFailure(responseConversationId);
+    if(allowFailureHandoff&&!req.signal.aborted)await recordAnswerFailure(responseConversationId);
+    if (error instanceof TenantModelError) {
+      return Response.json({error:error.message, code:"model_"+error.code}, {
+        status:error.status, headers:{...publicHeaders,...(responseConversationId?{'X-Conversation-Id':responseConversationId}:{})}
+      });
+    }
     console.error("Chat API failed", { name: error instanceof Error ? error.name : "unknown" });
     const known=error instanceof ModelConnectionError||error instanceof KnowledgeError||error instanceof HttpBodyError;
     return Response.json(

@@ -1,19 +1,32 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
-import {supportedModels,type ModelProvider,type ModelConnection} from '../contracts';
+import {type ModelConnection} from '../contracts';
 import {requestJson} from '@/shared/http/client';
 import {Dialog} from '@/shared/ui/dialog';
 import {Button} from '@/shared/ui/button';
-import {TextField,SelectField} from '@/shared/ui/field';
 import {InlineFeedback} from '@/shared/ui/feedback';
-interface Data {connections:ModelConnection[];selected:string|null;writable:boolean;platform:{deepseek:boolean;anthropic:boolean}}
+interface Data {connections:ModelConnection[];selected:string|null;writable:boolean}
 export function ModelConnections({siteId,changed}:{siteId:string;changed:()=>Promise<void>}){
  const [open,setOpen]=useState(false),[data,setData]=useState<Data|null>(null),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[feedback,setFeedback]=useState('');
- const [name,setName]=useState(''),[provider,setProvider]=useState<ModelProvider>('deepseek'),[model,setModel]=useState<string>(supportedModels.deepseek[0]),[key,setKey]=useState('');const current=useRef(siteId);current.current=siteId;const issuance=useRef<{hash:string;id:string}|null>(null);
- useEffect(()=>{setOpen(false);setData(null);setKey('');setName('');setError('');setFeedback('');setBusy(false);issuance.current=null;},[siteId]);
+ const current=useRef(siteId);current.current=siteId;
+ useEffect(()=>{setOpen(false);setData(null);setError('');setFeedback('');setBusy(false);},[siteId]);
  async function load(){setLoading(true);setError('');const target=siteId;try{const value=await requestJson<Data>('/api/models/connections?site_id='+encodeURIComponent(siteId),{cache:'no-store'});if(current.current===target)setData(value);}catch(e){if(current.current===target)setError(e instanceof Error?e.message:'无法读取模型连接。');}finally{if(current.current===target)setLoading(false);}}
- async function act(action:'create'|'select'|'revoke',connectionId?:string){if(busy)return;setBusy(true);setError('');setFeedback('');const target=siteId;try{const body=action==='create'?{site_id:siteId,action,name,provider,model,key}:{site_id:siteId,action,connection_id:connectionId};const fingerprint=JSON.stringify(body);if(!issuance.current||issuance.current.hash!==fingerprint)issuance.current={hash:fingerprint,id:crypto.randomUUID()};await requestJson('/api/models/connections',{method:'POST',headers:{'Idempotency-Key':issuance.current.id},body:fingerprint});if(current.current!==target)return;setKey('');issuance.current=null;await load();await changed();setFeedback(action==='create'?'连接已加密保存，尚未验证真实回答。请用知识修订完成测试后再启用。':action==='select'?'已选择用于后续修订的连接，当前线上版本未切换。':'连接已撤销。');}catch(e){if(current.current===target)setError(e instanceof Error?e.message:'操作失败，请重试。');}finally{if(current.current===target)setBusy(false);}}
- return <><Button type="button" variant="outline" onClick={()=>{setOpen(true);void load();}}>管理模型连接 / API Key</Button>{open&&<Dialog title="模型连接" close={()=>{setOpen(false);setKey('');issuance.current=null;}} busy={busy}><div className="grid gap-6"><p className="text-xs leading-6 text-muted-foreground">密钥加密保存在服务端，只显示尾号。新连接用于后续知识修订与评测；不会直接替换正在服务访客的已批准版本。</p>{loading&&<InlineFeedback busy>读取连接中…</InlineFeedback>}{error&&<InlineFeedback tone="danger">{error}</InlineFeedback>}{feedback&&<InlineFeedback tone="success">{feedback}</InlineFeedback>}{data&&!data.writable&&<InlineFeedback tone="warning">密钥加密尚未配置，暂时不能保存连接。</InlineFeedback>}
- <div className="divide-y divide-border">{data?.connections.map(c=><div key={c.id} className="py-4 text-sm"><strong>{c.name}</strong><p className="mt-1 text-xs text-muted-foreground">{c.provider} / {c.model} · ••••{c.hint} · {c.revoked_at?'已撤销':c.id===data.selected?'后续修订使用':'已保存'}</p>{!c.revoked_at&&<div className="mt-3 flex gap-2"><Button type="button" variant="outline" disabled={busy||c.id===data.selected} onClick={()=>void act('select',c.id)}>用于后续修订</Button><Button type="button" variant="ghost" disabled={busy} onClick={()=>void act('revoke',c.id)}>撤销</Button></div>}</div>)}</div>
- <form className="grid gap-4 border-t border-border pt-5" onSubmit={e=>{e.preventDefault();void act('create');}}><h3 className="text-sm font-semibold">添加品牌自己的模型连接</h3><TextField label="连接名称" value={name} maxLength={80} required disabled={busy} onChange={e=>setName(e.target.value)}/><SelectField label="模型服务商" value={provider} disabled={busy} onChange={e=>{const value=e.target.value as ModelProvider;setProvider(value);setModel(supportedModels[value][0]);setKey('');}}><option value="deepseek">DeepSeek</option><option value="anthropic">Anthropic</option></SelectField><SelectField label="模型" value={model} disabled={busy} onChange={e=>setModel(e.target.value)}>{supportedModels[provider].map(id=><option key={id} value={id}>{id}</option>)}</SelectField><TextField label="品牌 API Key" type="password" value={key} autoComplete="off" spellCheck={false} required minLength={12} maxLength={512} disabled={busy||!data?.writable} onChange={e=>setKey(e.target.value)} hint="只在这里输入，不要粘贴到聊天、知识内容或公开网页。保存后不会再返回完整密钥。"/><Button type="submit" disabled={busy||!data?.writable||!name.trim()||key.length<12}>{busy?'保存中…':'加密保存连接'}</Button></form></div></Dialog>}</>;
+ async function act(action:'select'|'revoke',connectionId:string){
+  if(busy)return;
+  setBusy(true);setError('');setFeedback('');
+  const target=siteId;
+  try{
+   await requestJson('/api/models/connections',{method:'POST',redirect:'error',body:JSON.stringify({site_id:siteId,action,connection_id:connectionId})});
+   if(current.current!==target)return;
+   await load();await changed();
+   if(current.current===target)setFeedback(action==='select'?'已选择用于后续修订的连接，当前线上版本未切换。':'连接已撤销。');
+  }catch(e){if(current.current===target)setError(e instanceof Error?e.message:'操作失败，请重试。');}
+  finally{if(current.current===target)setBusy(false);}
+ }
+ return <><Button type="button" variant="outline" onClick={()=>{setOpen(true);void load();}}>管理模型连接 / API Key</Button>{open&&<Dialog title="模型连接" close={()=>{setOpen(false);}} busy={busy}><div className="grid gap-6"><p className="text-xs leading-6 text-muted-foreground">请使用本企业自付费的模型账户。密钥仅在服务端加密保存，连接异常时停止调用。已批准版本继续使用原连接。</p>{loading&&<InlineFeedback busy>读取连接中…</InlineFeedback>}{error&&<InlineFeedback tone="danger">{error}</InlineFeedback>}{feedback&&<InlineFeedback tone="success">{feedback}</InlineFeedback>}{data&&!data.writable&&<InlineFeedback tone="warning">密钥加密尚未配置，暂时不能保存连接。</InlineFeedback>}
+ <div className="divide-y divide-border">{data?.connections.map(c=><div key={c.id} className="py-4 text-sm"><strong>{c.name}</strong><p className="mt-1 text-xs text-muted-foreground">{c.provider} / {c.model}{c.model==='deepseek-v4-flash'?'（当前官方路由 V4.1-Flash-1214）':''} · {c.revoked_at?'已撤销':c.id===data.selected?'后续修订使用':'已保存'}</p>{!c.revoked_at&&<div className="mt-3 flex gap-2"><Button type="button" variant="outline" disabled={busy||c.id===data.selected} onClick={()=>void act('select',c.id)}>用于后续修订</Button><Button type="button" variant="ghost" disabled={busy} onClick={()=>void act('revoke',c.id)}>撤销</Button></div>}</div>)}</div>
+ <div className="grid gap-4 border-t border-border pt-5">
+  <h3 className="text-sm font-semibold">添加品牌自己的模型连接</h3>
+  <p className="text-xs leading-6 text-muted-foreground">由企业管理员通过服务端连接接口配置本网站的专属密钥。完成后重新打开此面板选择连接。兼容名 deepseek-v4-flash 目前由官方路由至 V4.1-Flash-1214，原 V4-Flash 已退役。</p>
+ </div></div></Dialog>}</>;
 }

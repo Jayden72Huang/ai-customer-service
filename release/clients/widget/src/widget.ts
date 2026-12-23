@@ -484,7 +484,7 @@ class AIChatWidget extends HTMLElement {
       const cid = res.headers.get("X-Conversation-Id");
       if (cid) this.conversationId = cid;
 
-      if (!res.ok) {failureMessage=widgetFailureMessage(res.status);throw new Error('Assistant request failed');}
+      if (!res.ok) {const problem=await res.json().catch(()=>null);failureMessage=widgetFailureMessage(res.status,problem?.code);throw new Error('Assistant request failed');}
 
       // Read the stream
       const reader = res.body?.getReader();

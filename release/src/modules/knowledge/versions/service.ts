@@ -4,7 +4,7 @@ import { KnowledgeError, bundleInput, suiteInput, identifier, object, text, type
 import * as repository from "./repository";
 import { retrieveKnowledge, knowledgeEvidence } from "./retrieval";
 export interface EvaluationAnswer { answer: string; supplied_chunks: ReturnType<typeof retrieveKnowledge> }
-export type AnswerGenerator = (input: { question: string; configuration: RuntimeConfiguration; evidence: string; signal: AbortSignal }) => Promise<string>;
+export type AnswerGenerator = (input: { siteId:string; question: string; configuration: RuntimeConfiguration; evidence: string; signal: AbortSignal }) => Promise<string>;
 export function knowledgeFailure(error: unknown) {
   if (error instanceof KnowledgeError) return error;
   if(error instanceof ModelConnectionError)return new KnowledgeError(error.message,error.status);
@@ -28,7 +28,7 @@ export function createKnowledgeService({ repo = repository, ready = () => proces
       configured();const version=await repo.version(identifier(owner),identifier(site),identifier(versionId));if(!version)throw new KnowledgeError("Version not found",404);
       const query=text(question,"Question",3,1000);if(!answer)throw new KnowledgeError("Evaluation model is not configured",503);
       const chunks=retrieveKnowledge(version.payload,query),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),55000);
-      try{const response=await answer({question:query,configuration:version.configuration,evidence:knowledgeEvidence(chunks),signal:controller.signal});return {version_id:version.id,configuration:version.configuration,answer:text(response,"Model answer",1,12000),supplied_chunks:chunks,generated_at:new Date().toISOString()};}
+      try{const response=await answer({siteId:site,question:query,configuration:version.configuration,evidence:knowledgeEvidence(chunks),signal:controller.signal});return {version_id:version.id,configuration:version.configuration,answer:text(response,"Model answer",1,12000),supplied_chunks:chunks,generated_at:new Date().toISOString()};}
       catch(error){throw error instanceof KnowledgeError?error:error instanceof ModelConnectionError?knowledgeFailure(error):new KnowledgeError(controller.signal.aborted?"Model test timed out":"Model test failed; no answer was recorded as successful",503);}finally{clearTimeout(timer);}
     },
     async action(owner: string, site: string, name: string, raw: unknown, requestId: string) {
@@ -62,7 +62,7 @@ export function createKnowledgeService({ repo = repository, ready = () => proces
       try {
         const generate = async (bundle: KnowledgeBundle): Promise<EvaluationAnswer> => {
           const chunks = retrieveKnowledge(bundle, claim.case.query);
-          const response = await answer({ question: claim.case.query, configuration: claim.configuration, evidence: knowledgeEvidence(chunks), signal: controller.signal });
+          const response = await answer({siteId:site, question: claim.case.query, configuration: claim.configuration, evidence: knowledgeEvidence(chunks), signal: controller.signal });
           return { answer: text(response, "Model answer", 1, 12000), supplied_chunks: chunks };
         };
         const baseline = await generate(claim.baseline), candidate = await generate(claim.candidate);

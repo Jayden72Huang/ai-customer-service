@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const session=await auth(); if(!session?.user?.id)throw new KnowledgeError("Sign in to manage knowledge versions",401);
   if(!sameApplicationOrigin(request))throw new KnowledgeError("Invalid request origin",403);
   const requestId=identifier(request.headers.get("idempotency-key"));const input=await body(request),site=identifier(input.site_id);
-  const service=createKnowledgeService({answer:process.env.DEEPSEEK_API_KEY||process.env.ANTHROPIC_API_KEY||process.env.MODEL_CONNECTIONS_READY==='true'?generateKnowledgeTestAnswer:undefined});
+  const service=createKnowledgeService({answer:process.env.MODEL_CONNECTIONS_READY==='true'?generateKnowledgeTestAnswer:undefined});
   const result=input.action==="preview"?await service.preview(session.user.id,site,identifier(input.version_id),String(input.question||"")):input.action==="run_next"?await service.runNext(session.user.id,site,identifier(input.evaluation_id),requestId):await service.action(session.user.id,site,String(input.action),input,requestId);
   return Response.json(result,{headers});
  }catch(error){return failure(error);}

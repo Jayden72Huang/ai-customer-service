@@ -1,3 +1,4 @@
+import {modelFailure} from "@/core/ai/tenant-model";
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { auth } from "@/lib/auth";
@@ -131,7 +132,12 @@ Output ONLY valid JSON, no markdown fences.`;
 
   // Call AI
   const { callAI, extractJSON } = await import("@/lib/ai-call");
-  const raw = await callAI({ siteId: site_id, prompt: analysisPrompt, temperature: 0.3, maxTokens: 4000 });
+  let raw: string;
+  try { raw = await callAI({ siteId: site_id, prompt: analysisPrompt, temperature: 0.3, maxTokens: 4000 }); }
+  catch (error) {
+    const failure = modelFailure(error);
+    return Response.json({error:failure.message,code:"model_"+failure.code},{status:failure.status});
+  }
 
   if (!raw) {
     return Response.json({ error: "AI analysis failed" }, { status: 500 });
