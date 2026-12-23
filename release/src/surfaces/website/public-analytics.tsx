@@ -127,10 +127,14 @@ function startGoogle(id: string, origin: string) {
     if (page === "/start" && link.pathname === "/register") event("create_account_click");
     if (page === "/start" && link.pathname === "/dashboard/onboarding") event("continue_setup_click");
   }
+  function quotePreview() {
+    if (page === "/quote-request-form") event("quote_preview_created");
+  }
   function pilot(e: Event) {
     if (page === "/start") event("pilot_request_submitted", { pilot_source: resolvePilotSource((e as CustomEvent).detail) });
   }
   document.addEventListener("click", click, true);
+  window.addEventListener("replyn:quote-preview", quotePreview);
   window.addEventListener("replyn:pilot-submitted", pilot);
   return {
     visit(path: string) {
@@ -149,6 +153,7 @@ function startGoogle(id: string, origin: string) {
       view.onload = null;
       view.remove();
       document.removeEventListener("click", click, true);
+      window.removeEventListener("replyn:quote-preview", quotePreview);
       window.removeEventListener("replyn:pilot-submitted", pilot);
     },
   };
