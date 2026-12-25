@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
-import { pageMetadata } from "@/modules/seo/metadata";
+import { getAppOrigin } from "@/core/config/app";
+import { pageMetadata, serializeStructuredData } from "@/modules/seo/metadata";
 import { brandPilot, brandPilotPrice, brandPilotSupportLink } from "@/surfaces/website/brand-pilot";
 import { PublicSiteShell } from "@/surfaces/website/public-site-shell";
 
@@ -50,9 +51,36 @@ const questions = [
 ];
 
 export default async function PricingPage({ searchParams }: PageProps<"/pricing">) {
+  const pricingUrl = new URL("/pricing", getAppOrigin()).toString();
+  const pricingSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${pricingUrl}#webpage`,
+        url: pricingUrl,
+        name: "AI Customer Service Pricing for Ecommerce",
+        description: "Create a free ReplyN account and configure AI customer service for your website. See what you can set up and the terms for optional paid assistance.",
+        inLanguage: "en",
+      },
+      {
+        "@type": "Service",
+        "@id": `${pricingUrl}#service`,
+        name: "AI customer service for ecommerce brands",
+        serviceType: "AI customer service setup",
+        url: pricingUrl,
+        provider: { "@type": "Organization", name: "ReplyN", url: getAppOrigin() },
+        offers: [
+          { "@type": "Offer", name: "Self-service setup", price: "0", priceCurrency: "USD", description: "Create an account and configure your website workspace.", url: pricingUrl },
+          { "@type": "Offer", name: brandPilot.name, price: String(brandPilot.priceUsd), priceCurrency: "USD", description: `Optional assisted setup for ${brandPilot.days} days.`, url: pricingUrl },
+        ],
+      },
+    ],
+  };
   const source = (await searchParams).source === "demo" ? "demo" : "pricing";
   return (
     <PublicSiteShell localeMode="en-only">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeStructuredData(pricingSchema) }} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12 sm:py-20">
         <div className="mx-auto max-w-3xl text-center">
           <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-5xl">AI customer service pricing for ecommerce brands</h1>

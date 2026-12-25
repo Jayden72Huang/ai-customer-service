@@ -1,0 +1,21 @@
+# ReplyN
+
+> AI customer service for ecommerce brands. ReplyN answers shoppers from approved product and policy information, hands off exceptions to a support team, and helps teams review recurring questions.
+
+## Public pages
+
+- [Home](https://getaicustomerservice.com/)
+- [How it works](https://getaicustomerservice.com/how-it-works)
+- [Customer service chatbot guide](https://getaicustomerservice.com/customer-service-chatbot)
+- [Pricing](https://getaicustomerservice.com/pricing)
+- [Agent setup](https://getaicustomerservice.com/agent-setup)
+
+## Pricing
+
+- Self-service setup is free.
+- Optional Brand Pilot assisted setup is US$29 for 30 days when offered.
+- Model usage depends on the provider configured by the customer.
+
+## Scope
+
+Use the linked pages as the source of current product and pricing details.

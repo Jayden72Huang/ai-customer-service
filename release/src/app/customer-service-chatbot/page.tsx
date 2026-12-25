@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { pageMetadata } from "@/modules/seo/metadata";
+import { getAppOrigin } from "@/core/config/app";
+import { pageMetadata, serializeStructuredData } from "@/modules/seo/metadata";
 import { Button } from "@/shared/ui/button";
 import { Panel } from "@/shared/ui/panel";
 import { PublicSiteShell } from "@/surfaces/website/public-site-shell";
@@ -54,8 +55,32 @@ const acceptanceChecks = [
 ] as const;
 
 export default function CustomerServiceChatbotPage() {
+  const pageUrl = new URL("/customer-service-chatbot", getAppOrigin()).toString();
+  const chatbotSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: "Customer Service Chatbot Guide for Ecommerce",
+        description: "Test shipping replies and return or exchange exceptions with sample conversations. Check what your support team receives before you launch your chatbot.",
+        inLanguage: "en",
+      },
+      {
+        "@type": "Service",
+        "@id": `${pageUrl}#service`,
+        name: "Customer service chatbot for ecommerce",
+        serviceType: "Customer service chatbot",
+        url: pageUrl,
+        provider: { "@type": "Organization", name: "ReplyN", url: getAppOrigin() },
+        description: "A customer service chatbot answers product, shipping, and returns questions from information a brand approves and passes exceptions to the support team.",
+      },
+    ],
+  };
   return (
     <PublicSiteShell localeMode="en-only">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeStructuredData(chatbotSchema) }} />
       <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-12 text-foreground sm:py-16">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Customer service chatbot guide for ecommerce</h1>
         <p className="mt-4 max-w-2xl leading-7 text-muted-foreground">
